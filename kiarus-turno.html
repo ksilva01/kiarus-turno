@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiarus Turno</title>
+<style>
+  :root{
+    --rosa-fondo: #fff0f5;
+    --rosa-suave: #ffd6e8;
+    --rosa-medio: #ff8fb3;
+    --rosa-fuerte: #f4528c;
+    --rosa-oscuro: #b8336a;
+    --crema: #fffaf8;
+    --texto: #5a2940;
+    --sombra: rgba(244, 82, 140, 0.25);
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(160deg, var(--rosa-fondo) 0%, #ffe3ee 50%, var(--rosa-suave) 100%);
+    color: var(--texto);
+    display:flex;
+    justify-content:center;
+    padding: 24px 16px 60px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* corazones flotantes de fondo */
+  .heart-bg{
+    position: fixed;
+    top:0; left:0; width:100%; height:100%;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+  }
+  .heart-bg span{
+    position:absolute;
+    bottom:-10%;
+    font-size: 22px;
+    color: var(--rosa-medio);
+    opacity: 0.35;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp{
+    0%{ transform: translateY(0) rotate(0deg); opacity:0; }
+    10%{ opacity:0.35; }
+    90%{ opacity:0.35; }
+    100%{ transform: translateY(-110vh) rotate(25deg); opacity:0; }
+  }
+
+  .app{
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width: 460px;
+  }
+
+  .marca{
+    text-align:center;
+    margin-bottom: 18px;
+  }
+  .marca .corazon-titulo{
+    font-size: 30px;
+    display:inline-block;
+    animation: latido 1.4s ease-in-out infinite;
+  }
+  @keyframes latido{
+    0%,100%{ transform: scale(1); }
+    50%{ transform: scale(1.15); }
+  }
+  .marca h1{
+    font-family: 'Brush Script MT', cursive, 'Segoe UI', sans-serif;
+    font-size: 38px;
+    margin: 4px 0 0;
+    color: var(--rosa-fuerte);
+    text-shadow: 1px 1px 0 #fff;
+  }
+  .marca p{
+    margin: 2px 0 0;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--rosa-oscuro);
+    opacity: 0.8;
+  }
+
+  .card{
+    background: var(--crema);
+    border-radius: 26px;
+    padding: 22px 20px 26px;
+    box-shadow: 0 10px 30px var(--sombra);
+    border: 2px solid var(--rosa-suave);
+    margin-bottom: 18px;
+  }
+
+  .card h2{
+    font-size: 16px;
+    margin: 0 0 14px;
+    color: var(--rosa-oscuro);
+    display:flex;
+    align-items:center;
+    gap: 8px;
+  }
+
+  label{
+    display:block;
+    font-size: 13px;
+    margin: 12px 0 6px;
+    color: var(--rosa-oscuro);
+    font-weight: 600;
+  }
+
+  input[type="text"], input[type="tel"], select{
+    width:100%;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 2px solid var(--rosa-suave);
+    background: #fff;
+    font-size: 14px;
+    color: var(--texto);
+    outline:none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus, select:focus{
+    border-color: var(--rosa-medio);
+    box-shadow: 0 0 0 3px rgba(255,143,179,0.3);
+  }
+
+  /* Calendario */
+  .cal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 10px;
+  }
+  .cal-header button{
+    background: var(--rosa-suave);
+    border:none;
+    width: 34px;
+    height:34px;
+    border-radius: 50%;
+    color: var(--rosa-oscuro);
+    font-size: 16px;
+    cursor:pointer;
+    transition: background .2s, transform .15s;
+  }
+  .cal-header button:hover{
+    background: var(--rosa-medio);
+    color:#fff;
+    transform: scale(1.08);
+  }
+  .cal-header span{
+    font-weight: 700;
+    color: var(--rosa-oscuro);
+    font-size: 15px;
+    text-transform: capitalize;
+  }
+
+  .cal-grid{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    text-align:center;
+  }
+  .cal-grid .dow{
+    font-size: 11px;
+    font-weight:700;
+    color: var(--rosa-medio);
+    padding-bottom: 4px;
+  }
+  .cal-day{
+    position:relative;
+    aspect-ratio: 1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius: 50%;
+    font-size: 13px;
+    cursor:pointer;
+    color: var(--texto);
+    transition: background .15s, color .15s, transform .15s;
+  }
+  .cal-day.disabled{
+    color: #d8c2cc;
+    cursor: not-allowed;
+  }
+  .cal-day.empty{
+    cursor:default;
+  }
+  .cal-day:not(.disabled):not(.empty):hover{
+    background: var(--rosa-suave);
+    transform: scale(1.08);
+  }
+  .cal-day.today:not(.selected){
+    border: 2px solid var(--rosa-medio);
+  }
+  .cal-day.selected{
+    background: var(--rosa-fuerte);
+    color: #fff;
+    font-weight:700;
+    box-shadow: 0 4px 10px var(--sombra);
+  }
+  .cal-day.selected::after{
+    content: "♥";
+    position:absolute;
+    bottom: -6px;
+    font-size: 9px;
+    color: var(--rosa-fuerte);
+  }
+
+  .horarios{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .hora{
+    padding: 9px 4px;
+    text-align:center;
+    border-radius: 12px;
+    border: 2px solid var(--rosa-suave);
+    background: #fff;
+    font-size: 13px;
+    cursor:pointer;
+    transition: all .15s;
+    color: var(--texto);
+  }
+  .hora:hover{
+    border-color: var(--rosa-medio);
+  }
+  .hora.selected{
+    background: var(--rosa-fuerte);
+    border-color: var(--rosa-fuerte);
+    color:#fff;
+    font-weight:600;
+  }
+  .sin-horarios{
+    font-size: 13px;
+    color: var(--rosa-oscuro);
+    opacity: 0.7;
+    text-align:center;
+    padding: 10px 0;
+  }
+
+  .resumen{
+    background: linear-gradient(135deg, var(--rosa-suave), #ffe9f1);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .resumen b{ color: var(--rosa-oscuro); }
+  .resumen .vacio{
+    opacity: 0.6;
+    font-style: italic;
+  }
+
+  .btn-confirmar{
+    width:100%;
+    padding: 14px;
+    border:none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--rosa-medio), var(--rosa-fuerte));
+    color:#fff;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor:pointer;
+    margin-top: 16px;
+    box-shadow: 0 6px 16px var(--sombra);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn-confirmar:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px var(--sombra);
+  }
+  .btn-confirmar:active{
+    transform: translateY(0);
+  }
+  .btn-confirmar:disabled{
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .turnos-lista{
+    display:flex;
+    flex-direction:column;
+    gap: 10px;
+  }
+  .turno-item{
+    background: #fff;
+    border: 2px solid var(--rosa-suave);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap: 10px;
+  }
+  .turno-info b{
+    color: var(--rosa-oscuro);
+    display:block;
+    font-size: 14px;
+  }
+  .turno-info span{
+    font-size: 12.5px;
+    color: var(--texto);
+    opacity: 0.85;
+  }
+  .turno-borrar{
+    background: none;
+    border: none;
+    color: var(--rosa-medio);
+    font-size: 18px;
+    cursor:pointer;
+    line-height:1;
+  }
+  .turno-borrar:hover{ color: var(--rosa-fuerte); }
+
+  .vacio-lista{
+    text-align:center;
+    padding: 20px 10px;
+    color: var(--rosa-oscuro);
+    opacity: 0.65;
+    font-size: 13.5px;
+  }
+  .vacio-lista .gran-corazon{
+    font-size: 30px;
+    display:block;
+    margin-bottom: 6px;
+    opacity: 0.6;
+  }
+
+  .toast{
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--rosa-fuerte);
+    color:#fff;
+    padding: 12px 22px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 20px var(--sombra);
+    opacity: 0;
+    pointer-events:none;
+    transition: opacity .25s, transform .25s;
+    z-index: 10;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .toast.show{
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 360px){
+    .marca h1{ font-size: 32px; }
+    .horarios{ grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="heart-bg" id="heartBg"></div>
+
+<div class="app">
+
+  <div class="marca">
+    <span class="corazon-titulo">💗</span>
+    <h1>Kiarus Turno</h1>
+    <p>Reservá tu momento</p>
+  </div>
+
+  <div class="card">
+    <h2>📅 Elegí el día</h2>
+    <div class="cal-header">
+      <button id="mesAnterior" type="button" aria-label="Mes anterior">‹</button>
+      <span id="mesActual"></span>
+      <button id="mesSiguiente" type="button" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>🕐 Elegí el horario</h2>
+    <div id="horariosCont"></div>
+  </div>
+
+  <div class="card">
+    <h2>💌 Tus datos</h2>
+    <label for="nombre">Nombre</label>
+    <input type="text" id="nombre" placeholder="¿Cómo te llamás?">
+
+    <label for="telefono">Teléfono</label>
+    <input type="tel" id="telefono" placeholder="Tu número de contacto">
+
+    <div class="resumen" id="resumen">
+      <span class="vacio">Completá los datos para ver el resumen de tu turno aquí ♥</span>
+    </div>
+
+    <button class="btn-confirmar" id="btnConfirmar" disabled>Confirmar turno 💗</button>
+  </div>
+
+  <div class="card">
+    <h2>📋 Mis turnos</h2>
+    <div class="turnos-lista" id="listaTurnos">
+      <div class="vacio-lista">
+        <span class="gran-corazon">🤍</span>
+        Todavía no tenés turnos reservados
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">💗 ¡Turno confirmado!</div>
+
+<script>
+  // ---------- Corazones de fondo ----------
+  const heartBg = document.getElementById('heartBg');
+  const heartChars = ['♥','💗','💕'];
+  for(let i=0;i<14;i++){
+    const h = document.createElement('span');
+    h.textContent = heartChars[Math.floor(Math.random()*heartChars.length)];
+    h.style.left = Math.random()*100 + '%';
+    h.style.fontSize = (14 + Math.random()*18) + 'px';
+    h.style.animationDuration = (10 + Math.random()*12) + 's';
+    h.style.animationDelay = (Math.random()*10) + 's';
+    heartBg.appendChild(h);
+  }
+
+  // ---------- Estado ----------
+  let fechaVista = new Date();
+  fechaVista.setDate(1);
+  let fechaSeleccionada = null; // 'YYYY-MM-DD'
+  let horaSeleccionada = null;
+  let turnos = []; // {id, fecha, hora, nombre, telefono, servicio}
+
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const diasSemana = ['D','L','M','M','J','V','S'];
+  const horariosDisponiblesBase = ['09:00','10:00','11:00','12:00','14:00','15:00','16:00','17:00','18:00'];
+
+  const calGrid = document.getElementById('calGrid');
+  const mesActualEl = document.getElementById('mesActual');
+  const horariosCont = document.getElementById('horariosCont');
+  const resumenEl = document.getElementById('resumen');
+  const btnConfirmar = document.getElementById('btnConfirmar');
+  const listaTurnos = document.getElementById('listaTurnos');
+  const toast = document.getElementById('toast');
+
+  function fechaHoyStr(){
+    const h = new Date();
+    return formatearFecha(h);
+  }
+  function formatearFecha(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  function fechaLegible(fechaStr){
+    const [y,m,d] = fechaStr.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    return `${d} de ${meses[m-1]} de ${y}`;
+  }
+
+  function renderCalendario(){
+    mesActualEl.textContent = `${meses[fechaVista.getMonth()]} ${fechaVista.getFullYear()}`;
+    calGrid.innerHTML = '';
+
+    diasSemana.forEach(d=>{
+      const el = document.createElement('div');
+      el.className = 'dow';
+      el.textContent = d;
+      calGrid.appendChild(el);
+    });
+
+    const primerDiaSemana = new Date(fechaVista.getFullYear(), fechaVista.getMonth(), 1).getDay();
+    const diasEnMes = new Date(fechaVista.getFullYear(), fechaVista.getMonth()+1, 0).getDate();
+    const hoyStr = fechaHoyStr();
+
+    for(let i=0;i<primerDiaSemana;i++){
+      const el = document.createElement('div');
+      el.className = 'cal-day empty';
+      calGrid.appendChild(el);
+    }
+
+    for(let dia=1; dia<=diasEnMes; dia++){
+      const fechaActual = new Date(fechaVista.getFullYear(), fechaVista.getMonth(), dia);
+      const fechaStr = formatearFecha(fechaActual);
+      const el = document.createElement('div');
+      el.className = 'cal-day';
+      el.textContent = dia;
+
+      const esPasado = fechaStr < hoyStr;
+      if(esPasado){
+        el.classList.add('disabled');
+      } else {
+        el.addEventListener('click', ()=>{
+          fechaSeleccionada = fechaStr;
+          horaSeleccionada = null;
+          renderCalendario();
+          renderHorarios();
+          renderResumen();
+        });
+      }
+
+      if(fechaStr === hoyStr) el.classList.add('today');
+      if(fechaStr === fechaSeleccionada) el.classList.add('selected');
+
+      calGrid.appendChild(el);
+    }
+  }
+
+  function renderHorarios(){
+    horariosCont.innerHTML = '';
+    if(!fechaSeleccionada){
+      const p = document.createElement('div');
+      p.className = 'sin-horarios';
+      p.textContent = 'Primero elegí un día en el calendario ♥';
+      horariosCont.appendChild(p);
+      return;
+    }
+
+    const ocupados = turnos.filter(t=>t.fecha === fechaSeleccionada).map(t=>t.hora);
+    const cont = document.createElement('div');
+    cont.className = 'horarios';
+
+    horariosDisponiblesBase.forEach(h=>{
+      const el = document.createElement('div');
+      el.className = 'hora';
+      el.textContent = h;
+      if(ocupados.includes(h)){
+        el.classList.add('disabled');
+        el.style.opacity = '0.4';
+        el.style.cursor = 'not-allowed';
+        el.title = 'Horario ya reservado';
+      } else {
+        if(h === horaSeleccionada) el.classList.add('selected');
+        el.addEventListener('click', ()=>{
+          horaSeleccionada = h;
+          renderHorarios();
+          renderResumen();
+        });
+      }
+      cont.appendChild(el);
+    });
+
+    horariosCont.appendChild(cont);
+  }
+
+  function renderResumen(){
+    const nombre = document.getElementById('nombre').value.trim();
+    const telefono = document.getElementById('telefono').value.trim();
+
+    if(!fechaSeleccionada && !horaSeleccionada && !nombre && !telefono){
+      resumenEl.innerHTML = '<span class="vacio">Completá los datos para ver el resumen de tu turno aquí ♥</span>';
+    } else {
+      resumenEl.innerHTML = `
+        <div><b>Día:</b> ${fechaSeleccionada ? fechaLegible(fechaSeleccionada) : '<span class="vacio">sin elegir</span>'}</div>
+        <div><b>Hora:</b> ${horaSeleccionada || '<span class="vacio">sin elegir</span>'}</div>
+        <div><b>Nombre:</b> ${nombre || '<span class="vacio">sin completar</span>'}</div>
+        <div><b>Teléfono:</b> ${telefono || '<span class="vacio">sin completar</span>'}</div>
+      `;
+    }
+
+    const completo = fechaSeleccionada && horaSeleccionada && nombre && telefono;
+    btnConfirmar.disabled = !completo;
+  }
+
+  function renderTurnos(){
+    if(turnos.length === 0){
+      listaTurnos.innerHTML = `
+        <div class="vacio-lista">
+          <span class="gran-corazon">🤍</span>
+          Todavía no tenés turnos reservados
+        </div>`;
+      return;
+    }
+
+    const ordenados = [...turnos].sort((a,b)=> (a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+
+    listaTurnos.innerHTML = '';
+    ordenados.forEach(t=>{
+      const item = document.createElement('div');
+      item.className = 'turno-item';
+      item.innerHTML = `
+        <div class="turno-info">
+          <b>${t.hora}</b>
+          <span>${fechaLegible(t.fecha)} · ${t.nombre}</span>
+        </div>
+        <button class="turno-borrar" title="Cancelar turno" data-id="${t.id}">✕</button>
+      `;
+      listaTurnos.appendChild(item);
+    });
+
+    listaTurnos.querySelectorAll('.turno-borrar').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.getAttribute('data-id');
+        turnos = turnos.filter(t=>t.id !== id);
+        renderTurnos();
+        renderHorarios();
+      });
+    });
+  }
+
+  function mostrarToast(){
+    toast.classList.add('show');
+    setTimeout(()=> toast.classList.remove('show'), 2200);
+  }
+
+  document.getElementById('mesAnterior').addEventListener('click', ()=>{
+    fechaVista.setMonth(fechaVista.getMonth()-1);
+    renderCalendario();
+  });
+  document.getElementById('mesSiguiente').addEventListener('click', ()=>{
+    fechaVista.setMonth(fechaVista.getMonth()+1);
+    renderCalendario();
+  });
+
+  ['nombre','telefono'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', renderResumen);
+    document.getElementById(id).addEventListener('change', renderResumen);
+  });
+
+  btnConfirmar.addEventListener('click', ()=>{
+    const nombre = document.getElementById('nombre').value.trim();
+    const telefono = document.getElementById('telefono').value.trim();
+
+    turnos.push({
+      id: Date.now().toString(),
+      fecha: fechaSeleccionada,
+      hora: horaSeleccionada,
+      nombre, telefono
+    });
+
+    mostrarToast();
+    renderTurnos();
+
+    // reset parcial
+    horaSeleccionada = null;
+    document.getElementById('nombre').value = '';
+    document.getElementById('telefono').value = '';
+    renderHorarios();
+    renderResumen();
+  });
+
+  // Init
+  renderCalendario();
+  renderHorarios();
+  renderResumen();
+  renderTurnos();
+</script>
+
+</body>
+</html>
